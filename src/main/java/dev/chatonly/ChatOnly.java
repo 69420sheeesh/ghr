@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public class ChatOnly extends JavaPlugin implements Listener {
-    private static final Set<String> ALLOWED = Set.of("msg", "tell", "w", "r", "me", "teammsg", "tm", "kill");
+    private static final Set<String> ALLOWED = Set.of("msg", "tell", "w", "r", "me", "teammsg", "tm", "kill", "help");
     private final Map<UUID, UUID> lastContact = new HashMap<>();
 
     @Override
@@ -32,9 +32,20 @@ public class ChatOnly extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onTyped(PlayerCommandPreprocessEvent e) {
-        if (!e.getPlayer().isOp() && !ALLOWED.contains(name(e.getMessage()))) {
+        Player p = e.getPlayer();
+        String command = name(e.getMessage());
+        if (command.equals("help")) {
             e.setCancelled(true);
-            e.getPlayer().sendMessage("Unknown command.");
+            p.sendMessage("Commands:");
+            p.sendMessage("/msg <player> <message> - send a private message (also /tell, /w)");
+            p.sendMessage("/r <message> - reply to your last private message");
+            p.sendMessage("/me <action> - show an action in chat");
+            p.sendMessage("/teammsg <message> - message your team (also /tm)");
+            p.sendMessage("/kill - kill yourself and respawn");
+            p.sendMessage("/help - show this list");
+        } else if (!p.isOp() && !ALLOWED.contains(command)) {
+            e.setCancelled(true);
+            p.sendMessage("Unknown command.");
         }
     }
 
