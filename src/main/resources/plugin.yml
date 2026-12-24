@@ -2,3 +2,10 @@ name: ChatOnly
 version: '1.0.0'
 main: dev.chatonly.ChatOnly
 api-version: '1.21.11'
+commands:
+  r:
+    description: Reply to your last private message
+    usage: /r <message>
+  kill:
+    description: Kill yourself
+    usage: /kill
