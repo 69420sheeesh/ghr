@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 
 public class ChatOnly extends JavaPlugin implements Listener {
-    private static final Set<String> ALLOWED = Set.of("msg", "tell", "w", "me", "teammsg", "tm");
+    private static final Set<String> ALLOWED = Set.of("msg", "tell", "w", "me", "teammsg", "tm" "kill");
 
     @Override
     public void onEnable() {
