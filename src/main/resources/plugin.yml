@@ -9,3 +9,9 @@ commands:
   kill:
     description: Kill yourself
     usage: /kill
+  c:
+    description: Creative mode
+    usage: /c
+  s:
+    description: Survival mode
+    usage: /s
