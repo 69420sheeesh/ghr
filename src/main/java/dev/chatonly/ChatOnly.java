@@ -1,5 +1,8 @@
 package dev.chatonly;
 
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -7,26 +10,70 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerCommandSendEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 public class ChatOnly extends JavaPlugin implements Listener {
-    private static final Set<String> ALLOWED = Set.of("msg", "tell", "w", "me", "teammsg", "tm" "kill");
+    private static final Set<String> ALLOWED = Set.of("msg", "tell", "w", "r", "me", "teammsg", "tm", "kill");
+    private final Map<UUID, UUID> lastContact = new HashMap<>();
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
     }
 
+    private static String name(String message) {
+        String name = message.substring(1).split(" ")[0].toLowerCase(Locale.ROOT);
+        return name.startsWith("minecraft:") ? name.substring(10) : name;
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onCommand(PlayerCommandPreprocessEvent e) {
-        if (e.getPlayer().isOp()) return;
-        String name = e.getMessage().substring(1).split(" ")[0].toLowerCase(Locale.ROOT);
-        if (name.startsWith("minecraft:")) name = name.substring(10);
-        if (!ALLOWED.contains(name)) {
+    public void onTyped(PlayerCommandPreprocessEvent e) {
+        if (!e.getPlayer().isOp() && !ALLOWED.contains(name(e.getMessage()))) {
             e.setCancelled(true);
             e.getPlayer().sendMessage("Unknown command.");
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMessage(PlayerCommandPreprocessEvent e) {
+        String command = name(e.getMessage());
+        if (!command.equals("msg") && !command.equals("tell") && !command.equals("w")) return;
+        String[] parts = e.getMessage().split(" ", 3);
+        if (parts.length < 3) return;
+        Player target = getServer().getPlayerExact(parts[1]);
+        if (target != null) remember(e.getPlayer(), target);
+    }
+
+    private void remember(Player from, Player to) {
+        lastContact.put(from.getUniqueId(), to.getUniqueId());
+        lastContact.put(to.getUniqueId(), from.getUniqueId());
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equals("kill")) {
+            if (args.length > 0 && sender.isOp()) {
+                getServer().dispatchCommand(sender, "minecraft:kill " + String.join(" ", args));
+            } else if (sender instanceof Player p) {
+                p.setHealth(0);
+            }
+            return true;
+        }
+        if (!(sender instanceof Player p)) return true;
+        if (args.length == 0) return false;
+        UUID id = lastContact.get(p.getUniqueId());
+        Player target = id == null ? null : getServer().getPlayer(id);
+        if (target == null) {
+            p.sendMessage("Nobody to reply to.");
+            return true;
+        }
+        remember(p, target);
+        p.performCommand("minecraft:msg " + target.getName() + " " + String.join(" ", args));
+        return true;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
